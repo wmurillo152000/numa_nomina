@@ -8,6 +8,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface EmpleadoRepository extends JpaRepository<Empleado, Long> {
-    // ✅ Cambiamos List por Page y añadimos Pageable al final
+    
+    // ✅ Método para buscar por estado con soporte de paginación
     Page<Empleado> findByEstado(String estado, Pageable pageable);
+
+    // ✅ NUEVO: Declaración explícita para que compile el conteo por estado
+    long countByEstado(String estado);
 }
