@@ -3,6 +3,7 @@ package com.nomina.numa.config;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -34,11 +35,13 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth
-                // Rutas públicas
-                .requestMatchers("/login", "/register", "/test", "/ping", "/health").permitAll()
+                // ✅ CLAVE: Permitir peticiones pre-vuelo de Angular para métodos PATCH/PUT/DELETE
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                
+                // ✅ CLAVE: Agregamos "/error" para que Spring no enmascare los verdaderos fallos con un 403
+                .requestMatchers("/login", "/register", "/test", "/ping", "/health", "/error").permitAll()
                 .requestMatchers("/api/auth/**", "/api/register/**").permitAll()
                 
-                // ✅ SOLUCIÓN: Agregamos /api/periodos/** y /api/empleados/** a la lista de permitidos
                 .requestMatchers(
                     "/api/periodo-nomina/**", 
                     "/api/prediccion/**",
@@ -61,7 +64,6 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         
-        // ✅ Esto permite de manera segura cualquier url que termine en .up.railway.app
         configuration.setAllowedOriginPatterns(Arrays.asList(
             "https://*.up.railway.app",
             "http://localhost:4200"
@@ -76,13 +78,11 @@ public class SecurityConfig {
         return source;
     }
 
-    // ✅ Bean 1: El gestor de autenticación
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
-    // ✅ Bean 2: El encriptador de contraseñas
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
