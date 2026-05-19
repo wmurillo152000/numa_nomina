@@ -31,6 +31,11 @@ export class EmpleadosService {
     return this.http.get<any>(`${this.baseUrl}/api/empleados?page=${page}&size=${size}`);
   }
 
+  // ✅ NUEVO MÉTODO: Trae el total exacto de empleados activos e inactivos de BD
+  getEstadisticasEmpleados(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/api/empleados/estadisticas`);
+  }
+
   guardarNovedad(novedad: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/api/novedades`, novedad);
   }

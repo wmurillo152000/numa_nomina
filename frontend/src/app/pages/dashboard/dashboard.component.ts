@@ -1,5 +1,4 @@
-﻿// src/app/pages/dashboard/dashboard.component.ts
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { forkJoin, of } from 'rxjs';
@@ -28,10 +27,9 @@ export class DashboardComponent implements OnInit {
   costoActualMillones = 0;
   costoAnteriorMillones = 0;
 
-  // ✅ Variables de paginación agregadas
   paginaActual = 0;
   tamanoPagina = 10;
-  totalElementosReal = 0; // Aquí guardaremos los 11,000
+  totalElementosReal = 0; 
   totalPaginas = 0;
 
   totalEmpleados = 0;
@@ -41,8 +39,8 @@ export class DashboardComponent implements OnInit {
   nominaMes = 0;
 
   deltaTotal = '+0 en total';
-  deltaLiquidados = '+0 en esta página';
-  deltaPendientes = '+0 en esta página';
+  deltaLiquidados = '+0 en total';
+  deltaPendientes = '+0 en total';
   deltaNomina = '+0.0% vs periodo anterior';
 
   constructor(
@@ -53,40 +51,30 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit() {
     if (!this.authService.isLoggedIn()) {
-      console.log('No hay token válido → redirigiendo a login');
       this.router.navigate(['/login']);
     } else {
-      console.log('Usuario autenticado con token → cargando datos del dashboard');
       this.cargarDashboard();
     }
   }
 
   cargarDashboard() {
     this.loading = true;
-    console.log('Solicitando datos del dashboard...');
-
     forkJoin({
-      // ✅ Pasamos la página actual y el tamaño
       empleados: this.empleadosService.getEmpleados(this.paginaActual, this.tamanoPagina).pipe(
-        catchError((error) => {
-          console.error('Error al cargar empleados:', error);
-          return of({ content: [], totalElements: 0, totalPages: 0 }); // Estructura segura
-        })
+        catchError(() => of({ content: [], totalElements: 0, totalPages: 0 }))
+      ),
+      // ✅ Pedimos las estadísticas al nuevo endpoint
+      estadisticas: this.empleadosService.getEstadisticasEmpleados().pipe(
+        catchError(() => of({ activos: 0, inactivos: 0 }))
       ),
       periodoActual: this.empleadosService.getPeriodoActualConCosto().pipe(
-        catchError((error) => {
-          console.warn('No se encontró periodo activo con costo:', error);
-          return of(null);
-        })
+        catchError(() => of(null))
       ),
       periodos: this.empleadosService.getPeriodos().pipe(
-        catchError((error) => {
-          console.warn('No se pudieron cargar periodos históricos:', error);
-          return of([]);
-        })
+        catchError(() => of([]))
       )
     }).subscribe({
-      next: ({ empleados, periodoActual, periodos }) => {
+      next: ({ empleados, estadisticas, periodoActual, periodos }) => {
         const rawContent = empleados.content ? empleados.content : (Array.isArray(empleados) ? empleados : []);
 
         this.empleados = rawContent.map((emp: any): Empleado => ({
@@ -101,9 +89,12 @@ export class DashboardComponent implements OnInit {
 
         this.empleadosFiltrados = [...this.empleados];
 
-        // ✅ Guardamos los totales reales del Backend
         this.totalElementosReal = empleados.totalElements || rawContent.length;
         this.totalPaginas = empleados.totalPages || 1;
+
+        // ✅ Asignamos los valores REALES de la base de datos
+        this.liquidados = estadisticas.activos;
+        this.pendientes = estadisticas.inactivos;
 
         this.periodoActual = periodoActual;
         this.costoActualMillones = periodoActual?.costoMillones || 0;
@@ -112,15 +103,12 @@ export class DashboardComponent implements OnInit {
         this.calcularEstadisticas();
         this.loading = false;
       },
-      error: (err) => {
-        console.error('Error general al cargar dashboard:', err);
-        alert('Error al conectar con el backend. Ver consola.');
+      error: () => {
         this.loading = false;
       }
     });
   }
 
-  // ✅ Método para cambiar de página
   cambiarPagina(nuevaPagina: number) {
     if (nuevaPagina >= 0 && nuevaPagina < this.totalPaginas) {
       this.paginaActual = nuevaPagina;
@@ -147,16 +135,13 @@ export class DashboardComponent implements OnInit {
       e.apellido.toLowerCase().includes(term) ||
       e.cargo.toLowerCase().includes(term)
     );
-    this.calcularEstadisticas();
+    // Nota: Como no implementamos la búsqueda paginada, esto filtrará localmente los 10 en pantalla
   }
 
   calcularEstadisticas() {
-    // ✅ Asignamos el total real a la variable superior
     this.totalEmpleados = this.totalElementosReal;
     
-    this.liquidados = this.empleadosFiltrados.filter(e => e.estado === 'Activo').length;
-    this.pendientes = this.empleadosFiltrados.filter(e => e.estado === 'Inactivo').length;
-    
+    // ✅ Calculamos el porcentaje sobre el total real
     this.porcentajeLiquidado = this.totalEmpleados > 0
       ? Math.round((this.liquidados / this.totalEmpleados) * 100)
       : 0;
@@ -166,8 +151,8 @@ export class DashboardComponent implements OnInit {
       .reduce((s, e) => s + e.salarioBase, 0);
 
     this.deltaTotal = this.formatDelta(this.totalEmpleados, 'en total');
-    this.deltaLiquidados = this.formatDelta(this.liquidados, 'en esta página');
-    this.deltaPendientes = this.formatDelta(this.pendientes, 'en esta página');
+    this.deltaLiquidados = this.formatDelta(this.liquidados, 'en total');
+    this.deltaPendientes = this.formatDelta(this.pendientes, 'en total');
 
     if (this.costoAnteriorMillones > 0) {
       this.deltaNomina = `${this.formatPercentChange(this.costoActualMillones, this.costoAnteriorMillones)} vs periodo anterior`;
@@ -177,16 +162,9 @@ export class DashboardComponent implements OnInit {
   }
 
   private obtenerCostoPeriodoAnterior(periodos: any[]): number {
-    if (!Array.isArray(periodos) || periodos.length === 0) {
-      return 0;
-    }
-
+    if (!Array.isArray(periodos) || periodos.length === 0) return 0;
     const anteriores = periodos.filter(p => p.estado?.toUpperCase() === 'CERRADO');
-    if (anteriores.length > 0) {
-      return anteriores[0].costoMillones || 0;
-    }
-
-    return 0;
+    return anteriores.length > 0 ? (anteriores[0].costoMillones || 0) : 0;
   }
 
   private formatDelta(delta: number, suffix: string): string {
@@ -201,9 +179,7 @@ export class DashboardComponent implements OnInit {
   }
 
   cerrarSesion() {
-    const confirmar = confirm('¿Seguro que quieres cerrar sesión?');
-    if (confirmar) {
-      console.log('Cerrando sesión...');
+    if (confirm('¿Seguro que quieres cerrar sesión?')) {
       this.authService.logout();
     }
   }
