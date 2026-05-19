@@ -30,14 +30,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         final String requestURI = request.getRequestURI();
 
-        // Lista de endpoints públicos permitidos sin validación de JWT
-        if (requestURI.contains("/api/auth/") ||
-            requestURI.contains("/api/periodo-nomina/") ||
-            requestURI.contains("/api/periodos/") ||
-            requestURI.contains("/api/prediccion/") ||
+        // ✅ Validación tolerante optimizada para Railway. Permite pasar login, register y los endpoints clave de datos.
+        if (requestURI.contains("/api/auth") || 
+            requestURI.contains("/login") || 
+            requestURI.contains("/register") ||
+            requestURI.contains("/api/periodo-nomina") ||
+            requestURI.contains("/api/periodos") ||
             requestURI.contains("/api/empleados") ||
-            requestURI.equals("/login") ||
-            requestURI.equals("/register")) {
+            requestURI.contains("/api/prediccion")) {
             
             filterChain.doFilter(request, response);
             return;
