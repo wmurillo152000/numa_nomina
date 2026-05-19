@@ -32,17 +32,16 @@ export class PagoNominaComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarPeriodoActual();
-    this.cargarNomina();
   }
 
   cargarPeriodoActual() {
     this.empleadosService.getPeriodoActual().subscribe({
       next: (data) => {
         this.periodoActual = data;
-        this.cargarNomina(); // Recargar nÃ³mina cada vez que cambie el perÃ­odo
+        this.cargarNomina(); // Recargar nómina cada vez que cambie el período
       },
       error: (err) => {
-        console.log('No hay perÃ­odo activo, usando uno por defecto');
+        console.log('No hay período activo, usando uno por defecto');
         this.periodoActual = {
           id: "temp-001",
           descripcion: "1ra Quincena Noviembre 2025",
@@ -57,13 +56,16 @@ export class PagoNominaComponent implements OnInit {
     this.cargando = true;
     this.nominaData = [];
 
-    this.empleadosService.getEmpleados().subscribe({
-      next: (empleados: any[]) => {
+    // ✅ CORRECCIÓN CLAVE: Pasamos página 0 y tamaño 50 para la paginación activa
+    this.empleadosService.getEmpleados(0, 50).subscribe({
+      next: (data: any) => {
+        // ✅ CORRECCIÓN CLAVE: Extraer el arreglo desde la propiedad .content
+        const empleados = data.content ? data.content : (Array.isArray(data) ? data : []);
         const periodoId = this.periodoActual?.id;
 
         if (!periodoId || periodoId === 'temp-001') {
-          // Si no hay perÃ­odo real, mostrar solo sueldo base
-          this.nominaData = empleados.map(emp => ({
+          // Si no hay período real, mostrar solo sueldo base
+          this.nominaData = empleados.map((emp: any) => ({
             id: emp.id,
             nombre: this.cap(emp.nombre || ''),
             apellido: this.cap(emp.apellido || ''),
@@ -78,7 +80,7 @@ export class PagoNominaComponent implements OnInit {
 
         this.empleadosService.getNovedadesPorPeriodo(periodoId).subscribe({
           next: (novedades: any[]) => {
-            this.nominaData = empleados.map(emp => {
+            this.nominaData = empleados.map((emp: any) => {
               const salarioBase = Number(emp.salarioBase) || 0;
               const salarioDiario = salarioBase / 30;
               const salarioHora = salarioDiario / 8;
@@ -102,7 +104,7 @@ export class PagoNominaComponent implements OnInit {
 
                   case 'AUXILIO_TRANSPORTE':
                     if (salarioBase <= 2600000) {
-                      devengos += 162000; // Valor 2025 Colombia
+                      devengos += 162000; // Valor Colombia
                     }
                     break;
 
@@ -122,7 +124,7 @@ export class PagoNominaComponent implements OnInit {
                     break;
 
                   case 'VACACIONES':
-                    // No afecta nÃ³mina (ya se pagÃ³ antes)
+                    // No afecta nómina (ya se pagó antes)
                     break;
                 }
               });
@@ -155,7 +157,7 @@ export class PagoNominaComponent implements OnInit {
     });
   }
 
-  // MÃ‰TODOS AUXILIARES
+  // MÉTODOS AUXILIARES
   cap(t: string): string {
     return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : '';
   }
@@ -173,16 +175,16 @@ export class PagoNominaComponent implements OnInit {
 
     this.cargando = true;
 
-    // 1. Cierra el perÃ­odo actual
+    // 1. Cierra el período actual
     this.empleadosService.cerrarPeriodoActual().subscribe({
       next: () => {
-        // 2. Crea el siguiente perÃ­odo
+        // 2. Crea el siguiente período
         this.crearSiguienteQuincena();
         this.pagoGenerado = true;
         this.cargando = false;
       },
       error: () => {
-        alert('Error al cerrar el perÃ­odo');
+        alert('Error al cerrar el período');
         this.cargando = false;
       }
     });
@@ -191,9 +193,9 @@ export class PagoNominaComponent implements OnInit {
   imprimirComprobante() {
     const doc = new jsPDF();
     doc.setFontSize(16);
-    doc.text('COMPROBANTE DE PAGO - NÃ“MINA', 105, 20, { align: 'center' });
+    doc.text('COMPROBANTE DE PAGO - NÓMINA', 105, 20, { align: 'center' });
     doc.setFontSize(12);
-    doc.text(`PerÃ­odo: ${this.periodoActual?.descripcion}`, 20, 40);
+    doc.text(`Período: ${this.periodoActual?.descripcion}`, 20, 40);
     doc.text(`Fecha: ${new Date().toLocaleDateString('es-CO')}`, 20, 50);
 
     let y = 70;
@@ -213,13 +215,13 @@ export class PagoNominaComponent implements OnInit {
     let nuevoFin: Date;
     let nuevaDescripcion: string;
 
-    // SI LA QUINCENA ACTUAL TERMINA EL 15 â†’ es 1ra quincena â†’ siguiente es 2da
+    // SI LA QUINCENA ACTUAL TERMINA EL 15 -> es 1ra quincena -> siguiente es 2da
     if (fechaFin.getDate() === 15) {
       nuevoInicio = new Date(fechaFin.getFullYear(), fechaFin.getMonth(), 16);
-      nuevoFin = new Date(fechaFin.getFullYear(), fechaFin.getMonth() + 1, 0); // Ãºltimo dÃ­a del mes
+      nuevoFin = new Date(fechaFin.getFullYear(), fechaFin.getMonth() + 1, 0); // último día del mes
       nuevaDescripcion = `2da Quincena ${this.obtenerNombreMes(nuevoInicio.getMonth())} ${nuevoInicio.getFullYear()}`;
     } else {
-      // SI TERMINA EL ÃšLTIMO DÃA DEL MES â†’ es 2da quincena â†’ siguiente es 1ra del mes siguiente
+      // SI TERMINA EL ÚLTIMO DÍA DEL MES -> es 2da quincena -> siguiente es 1ra del mes siguiente
       nuevoInicio = new Date(fechaFin.getFullYear(), fechaFin.getMonth() + 1, 1);
       nuevoFin = new Date(fechaFin.getFullYear(), fechaFin.getMonth() + 1, 15);
       nuevaDescripcion = `1ra Quincena ${this.obtenerNombreMes(nuevoInicio.getMonth())} ${nuevoInicio.getFullYear()}`;
@@ -236,7 +238,7 @@ export class PagoNominaComponent implements OnInit {
 
     this.empleadosService.crearPeriodo(nuevoPeriodo).subscribe({
       next: (res) => {
-        alert(`Â¡NÃ³mina pagada y cerrada!\n\nSe creÃ³ automÃ¡ticamente:\n${nuevaDescripcion}`);
+        alert(`¡Nómina pagada y cerrada!\n\nSe creó automáticamente:\n${nuevaDescripcion}`);
         this.cargarPeriodoActual();
         this.pagoGenerado = false;
       },
@@ -246,6 +248,7 @@ export class PagoNominaComponent implements OnInit {
       }
     });
   }
+
   obtenerNombreMes(mesIndex: number): string {
     const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
       'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
