@@ -54,19 +54,23 @@ export class NovedadesComponent implements OnInit {
     this.cargarEmpleados();
   }
 
-  // ✅ CORREGIDO: URL dinámica con environment y llaves recuperadas
+  // ✅ CORREGIDO: Extraemos de .content y pedimos 50 registros paginados
   cargarEmpleados() {
     const token = this.authService.getToken();
     console.log('Cargando empleados...');
 
-    this.http.get<Empleado[]>(`${environment.apiUrl}/api/empleados`, {
+    this.http.get<any>(`${environment.apiUrl}/api/empleados?page=0&size=50`, {
       headers: { 'Authorization': `Bearer ${token}` }
     }).subscribe({
       next: (data) => {
         console.log('Empleados recibidos:', data);
-        this.empleados = data.map(e => ({
+        
+        // ✅ CORRECCIÓN CLAVE: Extraer el arreglo desde la propiedad .content
+        const rawContent = data.content ? data.content : (Array.isArray(data) ? data : []);
+
+        this.empleados = rawContent.map((e: any) => ({
           id: e.id,
-          numeroDocumento: e.numeroDocumento?.toString() || 'S/N',
+          numeroDocumento: e.numeroDocumento?.toString() || e.documento?.toString() || 'S/N',
           nombre: this.capitalizar(e.nombre || ''),
           apellido: this.capitalizar(e.apellido || ''),
           cargo: this.capitalizar(e.cargo || ''),
@@ -115,7 +119,6 @@ export class NovedadesComponent implements OnInit {
     this.mostrarModalNovedades = true;
   }
 
-  // ✅ CORREGIDO: También cambiamos el localhost que estaba aquí escondido
   cargarNovedades(idEmpleado: number) {
     const token = this.authService.getToken();
     console.log('Cargando novedades para empleado:', idEmpleado);
