@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment'; // ✅ Importamos la configuración global
 
 @Injectable({ providedIn: 'root' })
-public class EmpleadosService {
+class EmpleadosService {
   
   // ✅ Usamos la URL del environment. Ya no más "localhost" escrito a mano aquí.
   private baseUrl = environment.apiUrl;
