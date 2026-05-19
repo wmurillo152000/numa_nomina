@@ -6,6 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { SidebarComponent } from '../../guards/components/sidebar/sidebar.component';
 import Swal from 'sweetalert2';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-registro-empleado',
@@ -47,7 +48,7 @@ export class RegistroEmpleadoComponent {
 
   constructor(private http: HttpClient, private router: Router) {}
 
-  // MÃ‰TODO REGISTRAR
+  //  REGISTRAR
   registrar() {
     this.loading = true;
 
@@ -57,18 +58,18 @@ export class RegistroEmpleadoComponent {
       return;
     }
 
-    this.http.post('http://localhost:8080/api/empleados', this.empleado).subscribe({
-      next: () => {
-        this.exito = true;
-        this.loading = false;
-        setTimeout(() => this.router.navigate(['/dashboard']), 2000);
-      },
-      error: (err) => {
-        console.error(err);
-        Swal.fire('Error', err.error?.error || 'Error al guardar', 'error');
-        this.loading = false;
-      }
-    });
+    this.http.post(`${environment.apiUrl}/api/empleados`, this.empleado).subscribe({
+  next: () => {
+    this.exito = true;
+    this.loading = false;
+    setTimeout(() => this.router.navigate(['/dashboard']), 2000);
+  },
+  error: (err) => {
+    console.error(err);
+    Swal.fire('Error', err.error?.error || 'Error al guardar', 'error');
+    this.loading = false;
+  }
+});
   }
 
   cancelar() {

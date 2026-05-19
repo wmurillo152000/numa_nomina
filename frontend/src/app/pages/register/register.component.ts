@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-register',
@@ -63,7 +64,8 @@ export class RegisterComponent {
       rol: this.rol.toUpperCase()
     };
 
-    this.http.post('http://localhost:8080/api/auth/register', payload, { responseType: 'text' }).subscribe({
+    // ✅ Reemplazado localhost por environment.apiUrl usando comillas invertidas
+    this.http.post(`${environment.apiUrl}/api/auth/register`, payload, { responseType: 'text' }).subscribe({
       next: (res: string) => {
         this.loading = false;
         this.success = res || 'Usuario registrado correctamente. Inicia sesión.';
