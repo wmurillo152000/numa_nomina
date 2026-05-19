@@ -28,12 +28,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
-        final String requestPath = request.getServletPath();
+        // ✅ Usamos getRequestURI() que es el método estándar y seguro para entornos en la nube (Railway)
+        final String requestURI = request.getRequestURI();
 
-        // ✅ Saltar filtro para endpoints públicos
-        if (requestPath.startsWith("/api/auth/") ||
-                requestPath.startsWith("/api/periodo-nomina/") ||
-                requestPath.startsWith("/api/prediccion/")) {
+        // ✅ Saltar validación de JWT de forma segura para endpoints públicos
+        if (requestURI.contains("/api/auth/") ||
+            requestURI.contains("/api/periodo-nomina/") ||
+            requestURI.contains("/api/prediccion/") ||
+            requestURI.equals("/login") ||
+            requestURI.equals("/register")) {
+            
             filterChain.doFilter(request, response);
             return;
         }
@@ -42,6 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String jwt;
         final String userEmail;
 
+        // Si no hay cabecera Authorization o no empieza con Bearer, dejamos pasar al siguiente filtro
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
@@ -66,6 +71,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         } catch (Exception e) {
             System.err.println("Error processing JWT: " + e.getMessage());
+            // En caso de token corrupto o inválido, podemos limpiar el contexto de seguridad
+            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);
