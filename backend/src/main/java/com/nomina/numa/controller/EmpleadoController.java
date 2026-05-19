@@ -8,9 +8,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.HashMap;
 import java.util.Map;
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/api/empleados")
@@ -30,18 +29,14 @@ public class EmpleadoController {
         return ResponseEntity.ok(empleadosPage);
     }
 
-    // ✅ NUEVO: Endpoint para devolver los totales globales reales al Dashboard
+    // ✅ NUEVO: Endpoint para traer el total exacto de toda la base de datos
     @GetMapping("/estadisticas")
     public ResponseEntity<Map<String, Long>> getEstadisticas() {
         Map<String, Long> stats = new HashMap<>();
-        
-        // Sumamos ambas formas (mayúsculas y minúsculas) por si hay variaciones en BD
         long activos = empleadoService.countByEstado("Activo") + empleadoService.countByEstado("ACTIVO");
         long inactivos = empleadoService.countByEstado("Inactivo") + empleadoService.countByEstado("INACTIVO");
-        
         stats.put("activos", activos);
         stats.put("inactivos", inactivos);
-        
         return ResponseEntity.ok(stats);
     }
 }
