@@ -28,15 +28,21 @@ export class DashboardComponent implements OnInit {
   costoActualMillones = 0;
   costoAnteriorMillones = 0;
 
+  // ✅ Variables de paginación agregadas
+  paginaActual = 0;
+  tamanoPagina = 10;
+  totalElementosReal = 0; // Aquí guardaremos los 11,000
+  totalPaginas = 0;
+
   totalEmpleados = 0;
   liquidados = 0;
   pendientes = 0;
   porcentajeLiquidado = 0;
   nominaMes = 0;
 
-  deltaTotal = '+0 este mes';
-  deltaLiquidados = '+0 este mes';
-  deltaPendientes = '+0 este mes';
+  deltaTotal = '+0 en total';
+  deltaLiquidados = '+0 en esta página';
+  deltaPendientes = '+0 en esta página';
   deltaNomina = '+0.0% vs periodo anterior';
 
   constructor(
@@ -60,11 +66,11 @@ export class DashboardComponent implements OnInit {
     console.log('Solicitando datos del dashboard...');
 
     forkJoin({
-      // ✅ Solicitamos solo 10 empleados paginados para el preview del Dashboard
-      empleados: this.empleadosService.getEmpleados(0, 10).pipe(
+      // ✅ Pasamos la página actual y el tamaño
+      empleados: this.empleadosService.getEmpleados(this.paginaActual, this.tamanoPagina).pipe(
         catchError((error) => {
           console.error('Error al cargar empleados:', error);
-          return of({ content: [] }); // Devolvemos estructura de Paginación vacía en caso de error
+          return of({ content: [], totalElements: 0, totalPages: 0 }); // Estructura segura
         })
       ),
       periodoActual: this.empleadosService.getPeriodoActualConCosto().pipe(
@@ -81,7 +87,6 @@ export class DashboardComponent implements OnInit {
       )
     }).subscribe({
       next: ({ empleados, periodoActual, periodos }) => {
-        // ✅ CORRECCIÓN CLAVE: Extraemos la data desde la propiedad 'content'
         const rawContent = empleados.content ? empleados.content : (Array.isArray(empleados) ? empleados : []);
 
         this.empleados = rawContent.map((emp: any): Empleado => ({
@@ -95,17 +100,17 @@ export class DashboardComponent implements OnInit {
         }));
 
         this.empleadosFiltrados = [...this.empleados];
+
+        // ✅ Guardamos los totales reales del Backend
+        this.totalElementosReal = empleados.totalElements || rawContent.length;
+        this.totalPaginas = empleados.totalPages || 1;
+
         this.periodoActual = periodoActual;
         this.costoActualMillones = periodoActual?.costoMillones || 0;
         this.costoAnteriorMillones = this.obtenerCostoPeriodoAnterior(periodos);
 
         this.calcularEstadisticas();
         this.loading = false;
-        console.log('Dashboard cargado:', {
-          empleados: this.empleados.length,
-          periodoActual: this.periodoActual,
-          costoAnteriorMillones: this.costoAnteriorMillones
-        });
       },
       error: (err) => {
         console.error('Error general al cargar dashboard:', err);
@@ -113,6 +118,14 @@ export class DashboardComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  // ✅ Método para cambiar de página
+  cambiarPagina(nuevaPagina: number) {
+    if (nuevaPagina >= 0 && nuevaPagina < this.totalPaginas) {
+      this.paginaActual = nuevaPagina;
+      this.cargarDashboard();
+    }
   }
 
   capitalizar(texto: string): string {
@@ -138,19 +151,23 @@ export class DashboardComponent implements OnInit {
   }
 
   calcularEstadisticas() {
-    this.totalEmpleados = this.empleadosFiltrados.length;
+    // ✅ Asignamos el total real a la variable superior
+    this.totalEmpleados = this.totalElementosReal;
+    
     this.liquidados = this.empleadosFiltrados.filter(e => e.estado === 'Activo').length;
-    this.pendientes = this.totalEmpleados - this.liquidados;
+    this.pendientes = this.empleadosFiltrados.filter(e => e.estado === 'Inactivo').length;
+    
     this.porcentajeLiquidado = this.totalEmpleados > 0
       ? Math.round((this.liquidados / this.totalEmpleados) * 100)
       : 0;
+      
     this.nominaMes = this.empleadosFiltrados
       .filter(e => e.estado === 'Activo')
       .reduce((s, e) => s + e.salarioBase, 0);
 
-    this.deltaTotal = this.formatDelta(this.totalEmpleados, 'este mes');
-    this.deltaLiquidados = this.formatDelta(this.liquidados, 'este mes');
-    this.deltaPendientes = this.formatDelta(this.pendientes, 'este mes');
+    this.deltaTotal = this.formatDelta(this.totalEmpleados, 'en total');
+    this.deltaLiquidados = this.formatDelta(this.liquidados, 'en esta página');
+    this.deltaPendientes = this.formatDelta(this.pendientes, 'en esta página');
 
     if (this.costoAnteriorMillones > 0) {
       this.deltaNomina = `${this.formatPercentChange(this.costoActualMillones, this.costoAnteriorMillones)} vs periodo anterior`;
