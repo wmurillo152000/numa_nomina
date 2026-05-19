@@ -60,10 +60,11 @@ export class DashboardComponent implements OnInit {
     console.log('Solicitando datos del dashboard...');
 
     forkJoin({
-      empleados: this.empleadosService.getEmpleados().pipe(
+      // ✅ Solicitamos solo 10 empleados paginados para el preview del Dashboard
+      empleados: this.empleadosService.getEmpleados(0, 10).pipe(
         catchError((error) => {
           console.error('Error al cargar empleados:', error);
-          return of([]);
+          return of({ content: [] }); // Devolvemos estructura de Paginación vacía en caso de error
         })
       ),
       periodoActual: this.empleadosService.getPeriodoActualConCosto().pipe(
@@ -80,15 +81,18 @@ export class DashboardComponent implements OnInit {
       )
     }).subscribe({
       next: ({ empleados, periodoActual, periodos }) => {
-        this.empleados = Array.isArray(empleados) ? empleados.map((emp: any): Empleado => ({
+        // ✅ CORRECCIÓN CLAVE: Extraemos la data desde la propiedad 'content'
+        const rawContent = empleados.content ? empleados.content : (Array.isArray(empleados) ? empleados : []);
+
+        this.empleados = rawContent.map((emp: any): Empleado => ({
           id: emp.id,
-          numeroDocumento: emp.numeroDocumento?.toString() || 'S/N',
+          numeroDocumento: emp.numeroDocumento?.toString() || emp.documento?.toString() || 'S/N',
           nombre: this.capitalizar(emp.nombre || 'Sin nombre'),
           apellido: this.capitalizar(emp.apellido || 'Sin apellido'),
           cargo: this.capitalizar(emp.cargo || 'Sin cargo'),
           salarioBase: Number(emp.salarioBase) || 0,
           estado: emp.estado === 'Inactivo' ? 'Inactivo' : 'Activo'
-        })) : [];
+        }));
 
         this.empleadosFiltrados = [...this.empleados];
         this.periodoActual = periodoActual;
@@ -110,7 +114,6 @@ export class DashboardComponent implements OnInit {
       }
     });
   }
-
 
   capitalizar(texto: string): string {
     if (!texto) return '';
@@ -161,7 +164,7 @@ export class DashboardComponent implements OnInit {
       return 0;
     }
 
-    const anteriores = periodos.filter(p => p.estado?.toUpperCase() === 'CERRADO' || p.estado?.toUpperCase() === 'CERRADO');
+    const anteriores = periodos.filter(p => p.estado?.toUpperCase() === 'CERRADO');
     if (anteriores.length > 0) {
       return anteriores[0].costoMillones || 0;
     }
@@ -181,9 +184,9 @@ export class DashboardComponent implements OnInit {
   }
 
   cerrarSesion() {
-    const confirmar = confirm('Â¿Seguro que quieres cerrar sesiÃ³n?');
+    const confirmar = confirm('¿Seguro que quieres cerrar sesión?');
     if (confirmar) {
-      console.log('Cerrando sesiÃ³n...');
+      console.log('Cerrando sesión...');
       this.authService.logout();
     }
   }
