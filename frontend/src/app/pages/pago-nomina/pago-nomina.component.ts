@@ -38,14 +38,17 @@ export class PagoNominaComponent implements OnInit {
     this.empleadosService.getPeriodoActual().subscribe({
       next: (data) => {
         this.periodoActual = data;
-        this.cargarNomina(); // Recargar nómina cada vez que cambie el período
+        this.cargarNomina();
       },
       error: (err) => {
         console.log('No hay período activo, usando uno por defecto');
+        // ✅ CORRECCIÓN: Le agregamos fechaInicio y fechaFin al periodo de prueba
         this.periodoActual = {
           id: "temp-001",
           descripcion: "1ra Quincena Noviembre 2025",
-          estado: "ABIERTO"
+          estado: "ABIERTO",
+          fechaInicio: "2025-11-01",
+          fechaFin: "2025-11-15" 
         };
         this.cargarNomina();
       }
@@ -56,15 +59,12 @@ export class PagoNominaComponent implements OnInit {
     this.cargando = true;
     this.nominaData = [];
 
-    // ✅ CORRECCIÓN CLAVE: Pasamos página 0 y tamaño 50 para la paginación activa
     this.empleadosService.getEmpleados(0, 50).subscribe({
       next: (data: any) => {
-        // ✅ CORRECCIÓN CLAVE: Extraer el arreglo desde la propiedad .content
         const empleados = data.content ? data.content : (Array.isArray(data) ? data : []);
         const periodoId = this.periodoActual?.id;
 
         if (!periodoId || periodoId === 'temp-001') {
-          // Si no hay período real, mostrar solo sueldo base
           this.nominaData = empleados.map((emp: any) => ({
             id: emp.id,
             nombre: this.cap(emp.nombre || ''),
@@ -94,37 +94,28 @@ export class PagoNominaComponent implements OnInit {
                 switch (nov.tipoNovedad) {
                   case 'HORAS_EXTRAS':
                     const horas = Number(nov.horas) || 0;
-                    devengos += horas * salarioHora * 1.75; // +75% recargo
+                    devengos += horas * salarioHora * 1.75;
                     break;
-
                   case 'BONIFICACION':
                   case 'COMISION':
                     devengos += Number(nov.valor) || 0;
                     break;
-
                   case 'AUXILIO_TRANSPORTE':
                     if (salarioBase <= 2600000) {
-                      devengos += 162000; // Valor Colombia
+                      devengos += 162000;
                     }
                     break;
-
                   case 'PRESTAMO':
                   case 'EMBARGO':
                     deducciones += Number(nov.valor) || 0;
                     break;
-
                   case 'INCAPACIDAD':
                     const diasIncap = this.calcularDias(nov.fechaInicio, nov.fechaFin);
-                    deducciones += diasIncap * salarioDiario * 0.6667; // Empleado paga 66.67%
+                    deducciones += diasIncap * salarioDiario * 0.6667;
                     break;
-
                   case 'PERMISO_NO_REMUNERADO':
                     const diasPerm = this.calcularDias(nov.fechaInicio, nov.fechaFin);
                     deducciones += diasPerm * salarioDiario;
-                    break;
-
-                  case 'VACACIONES':
-                    // No afecta nómina (ya se pagó antes)
                     break;
                 }
               });
@@ -157,7 +148,6 @@ export class PagoNominaComponent implements OnInit {
     });
   }
 
-  // MÉTODOS AUXILIARES
   cap(t: string): string {
     return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : '';
   }
@@ -175,10 +165,8 @@ export class PagoNominaComponent implements OnInit {
 
     this.cargando = true;
 
-    // 1. Cierra el período actual
     this.empleadosService.cerrarPeriodoActual().subscribe({
       next: () => {
-        // 2. Crea el siguiente período
         this.crearSiguienteQuincena();
         this.pagoGenerado = true;
         this.cargando = false;
@@ -210,18 +198,21 @@ export class PagoNominaComponent implements OnInit {
   crearSiguienteQuincena() {
     if (!this.periodoActual) return;
 
-    const fechaFin = new Date(this.periodoActual.fechaFin);
+    // ✅ CORRECCIÓN: Si por alguna razón extraña llega sin fechaFin, tomamos la fecha de hoy para que no explote
+    const stringFecha = this.periodoActual.fechaFin || new Date().toISOString().split('T')[0];
+    
+    // Le sumamos 12 horas para que la zona horaria (UTC/GMT) no nos quite un día por accidente
+    const fechaFin = new Date(stringFecha + 'T12:00:00'); 
+    
     let nuevoInicio: Date;
     let nuevoFin: Date;
     let nuevaDescripcion: string;
 
-    // SI LA QUINCENA ACTUAL TERMINA EL 15 -> es 1ra quincena -> siguiente es 2da
-    if (fechaFin.getDate() === 15) {
+    if (fechaFin.getDate() <= 15) {
       nuevoInicio = new Date(fechaFin.getFullYear(), fechaFin.getMonth(), 16);
-      nuevoFin = new Date(fechaFin.getFullYear(), fechaFin.getMonth() + 1, 0); // último día del mes
+      nuevoFin = new Date(fechaFin.getFullYear(), fechaFin.getMonth() + 1, 0); 
       nuevaDescripcion = `2da Quincena ${this.obtenerNombreMes(nuevoInicio.getMonth())} ${nuevoInicio.getFullYear()}`;
     } else {
-      // SI TERMINA EL ÚLTIMO DÍA DEL MES -> es 2da quincena -> siguiente es 1ra del mes siguiente
       nuevoInicio = new Date(fechaFin.getFullYear(), fechaFin.getMonth() + 1, 1);
       nuevoFin = new Date(fechaFin.getFullYear(), fechaFin.getMonth() + 1, 15);
       nuevaDescripcion = `1ra Quincena ${this.obtenerNombreMes(nuevoInicio.getMonth())} ${nuevoInicio.getFullYear()}`;
