@@ -24,7 +24,13 @@ export class ConsultarEmpleadosComponent implements OnInit {
   empleadosFiltrados: any[] = [];
   busqueda = '';
 
-  // Modal NÃ³mina (EL MISMO QUE EL EMPLEADO)
+  // ✅ Variables de Control para la Paginación
+  paginaActual = 0;
+  tamanoPagina = 10;
+  totalElementos = 0;
+  totalPaginas = 0;
+
+  // Modal Nómina
   mostrarModalNomina = false;
   empleadoSeleccionado: any = null;
   periodoActual: any = null;
@@ -44,10 +50,14 @@ export class ConsultarEmpleadosComponent implements OnInit {
     this.cargarPeriodoActual();
   }
 
+  // ✅ Actualizado: Lee la propiedad '.content' que devuelve Spring Boot
   cargarEmpleados() {
-    this.empleadosService.getEmpleados().subscribe({
-      next: (data: any[]) => {
-        this.empleados = data.map(emp => ({
+    this.empleadosService.getEmpleados(this.paginaActual, this.tamanoPagina).subscribe({
+      next: (response: any) => {
+        // Extraemos la lista de la propiedad content de Spring Data Page
+        const rawContent = response.content || [];
+        
+        this.empleados = rawContent.map((emp: any) => ({
           id: emp.id,
           documento: emp.numeroDocumento || emp.documento || 'S/N',
           nombre: emp.nombre || 'Sin nombre',
@@ -56,10 +66,28 @@ export class ConsultarEmpleadosComponent implements OnInit {
           salarioBase: Number(emp.salarioBase) || 0,
           foto: emp.foto || '/assets/user-default.png'
         }));
+        
         this.empleadosFiltrados = [...this.empleados];
+
+        // Guardamos la información de las páginas para los botones
+        this.totalElementos = response.totalElements || 0;
+        this.totalPaginas = response.totalPages || 0;
       },
       error: () => alert('Error al cargar empleados')
     });
+  }
+
+  // ✅ Métodos nuevos para controlar el flujo de páginas
+  cambiarPagina(nuevaPagina: number) {
+    if (nuevaPagina >= 0 && nuevaPagina < this.totalPaginas) {
+      this.paginaActual = nuevaPagina;
+      this.cargarEmpleados();
+    }
+  }
+
+  cambiarTamanoPagina() {
+    this.paginaActual = 0; // Reinicia a la página 1 cuando cambia la densidad
+    this.cargarEmpleados();
   }
 
   cargarPeriodoActual() {
@@ -72,13 +100,12 @@ export class ConsultarEmpleadosComponent implements OnInit {
   filtrar() {
     const term = this.busqueda.toLowerCase();
     this.empleadosFiltrados = this.empleados.filter(e =>
-      e.documento.includes(term) ||
+      e.documento.toLowerCase().includes(term) ||
       `${e.nombre} ${e.apellido}`.toLowerCase().includes(term) ||
       e.cargo.toLowerCase().includes(term)
     );
   }
 
-  // FUNCIÃ“N CLAVE: ABRE EL COMPROBANTE Ã‰PICO
   verNominaCompleta(empleado: any) {
     this.empleadoSeleccionado = empleado;
     this.novedadesEmpleado = [];
@@ -86,7 +113,6 @@ export class ConsultarEmpleadosComponent implements OnInit {
     this.totalDeducciones = 0;
     this.netoPagar = empleado.salarioBase;
 
-    // Carga las novedades reales del backend
     this.empleadosService.getNovedadesPorEmpleado(empleado.id).subscribe({
       next: (novedades: any[]) => {
         this.novedadesEmpleado = novedades.map(n => ({
@@ -95,7 +121,6 @@ export class ConsultarEmpleadosComponent implements OnInit {
           valor: Number(n.valor) || 0
         }));
 
-        // Recalcula totales
         this.novedadesEmpleado.forEach(n => {
           if (n.tipo === 'DEVENGO') this.totalDevengos += n.valor;
           if (n.tipo === 'DEDUCCION') this.totalDeducciones += n.valor;
@@ -103,31 +128,28 @@ export class ConsultarEmpleadosComponent implements OnInit {
         this.netoPagar = this.totalDevengos - this.totalDeducciones;
       },
       error: () => {
-        // Si falla el backend, al menos muestra el salario base
         this.novedadesEmpleado = [];
       },
       complete: () => {
-        this.mostrarModalNomina = true; // Abre el modal con el diseÃ±o brutal
+        this.mostrarModalNomina = true;
       }
     });
   }
 
-  // Helper: Â¿es devengo?
   esDevengo(tipo: string): boolean {
     return ['HORAS_EXTRAS', 'BONIFICACION', 'COMISION', 'AUXILIO_TRANSPORTE'].includes(tipo);
   }
 
-  // Helper: nombre bonito del concepto
   getConcepto(tipo: string): string {
     const mapa: any = {
       HORAS_EXTRAS: 'Horas extras',
-      BONIFICACION: 'BonificaciÃ³n',
-      COMISION: 'ComisiÃ³n',
+      BONIFICACION: 'Bonificación',
+      COMISION: 'Comisión',
       AUXILIO_TRANSPORTE: 'Auxilio de transporte',
-      PRESTAMO: 'PrÃ©stamo',
+      PRESTAMO: 'Préstamo',
       EMBARGO: 'Embargo',
       SALUD: 'Salud (4%)',
-      PENSION: 'PensiÃ³n (4%)'
+      PENSION: 'Pensión (4%)'
     };
     return mapa[tipo] || tipo;
   }
@@ -143,7 +165,6 @@ export class ConsultarEmpleadosComponent implements OnInit {
     this.mostrarActualizar = true;
   }
 
-  // IMPRIMIR EL COMPROBANTE Ã‰PICO (el mismo que el empleado)
   imprimirNomina() {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
@@ -176,15 +197,15 @@ export class ConsultarEmpleadosComponent implements OnInit {
       </head>
       <body>
         <div class="header-comprobante">
-          <h1>COMPROBANTE DE PAGO DE NÃ“MINA</h1>
+          <h1>COMPROBANTE DE PAGO DE NÓMINA</h1>
           <h2>NUMA S.A.S</h2>
           <p>NIT: 901.234.567-8 | Periodo: Noviembre 2025</p>
         </div>
         <div class="info-empleado">
           <div><strong>Empleado:</strong> ${this.empleadoSeleccionado?.nombre} ${this.empleadoSeleccionado?.apellido}</div>
-          <div><strong>CÃ©dula:</strong> ${this.empleadoSeleccionado?.documento}</div>
+          <div><strong>Cédula:</strong> ${this.empleadoSeleccionado?.documento}</div>
           <div><strong>Cargo:</strong> ${this.empleadoSeleccionado?.cargo}</div>
-          <div><strong>DÃ­as trabajados:</strong> 30</div>
+          <div><strong>Días trabajados:</strong> 30</div>
         </div>
         <table>
           <tr>
@@ -192,7 +213,7 @@ export class ConsultarEmpleadosComponent implements OnInit {
             <th class="deduccion" colspan="2">DEDUCCIONES</th>
           </tr>
           <tr>
-            <th>CÃ³d.</th><th>Concepto</th><th>Valor</th><th>Concepto</th><th>Valor</th>
+            <th>Cód.</th><th>Concepto</th><th>Valor</th><th>Concepto</th><th>Valor</th>
           </tr>
           <tr>
             <td>001</td>
@@ -222,7 +243,7 @@ export class ConsultarEmpleadosComponent implements OnInit {
         </table>
         <div style="text-align:center;margin:40px 0">
           <div class="caja-liquido">
-            <strong>LÃQUIDO A PERCIBIR</strong><br>
+            <strong>LÍQUIDO A PERCIBIR</strong><br>
             <span class="monto-grande">$ ${this.netoPagar.toLocaleString('es-CO')}</span>
           </div>
         </div>
