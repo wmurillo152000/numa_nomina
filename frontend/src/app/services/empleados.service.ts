@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment'; // ✅ Importamos la configuración global
 
 @Injectable({ providedIn: 'root' })
-export class EmpleadosService {
+public class EmpleadosService {
   
   // ✅ Usamos la URL del environment. Ya no más "localhost" escrito a mano aquí.
   private baseUrl = environment.apiUrl;
@@ -82,6 +82,18 @@ export class EmpleadosService {
       EMBARGO: 'EMBARGO JUDICIAL'
     };
     return mapa[tipo] || tipo;
+  }
+
+  // ==========================================
+  // ✅ NUEVOS MÉTODOS AGREGADOS PARA EL BUILD
+  // ==========================================
+
+  getPeriodoActualConCosto(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/api/periodos/actual-con-costo`);
+  }
+
+  getCargos(): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/api/empleados/cargos`); 
   }
 }
 
