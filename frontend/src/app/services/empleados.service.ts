@@ -26,7 +26,7 @@ export class EmpleadosService {
     });
   }
 
-  // ✅ Paginación activa: Envía página y tamaño al Backend
+  // ✅ Paginación Activa
   getEmpleados(page: number = 0, size: number = 10): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/api/empleados?page=${page}&size=${size}`);
   }
@@ -84,10 +84,12 @@ export class EmpleadosService {
     return mapa[tipo] || tipo;
   }
 
+  // ✅ Agregado: Requerido por dashboard.component.ts
   getPeriodoActualConCosto(): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/api/periodos/actual-con-costo`);
   }
 
+  // ✅ Agregado: Requerido por predicciones.component.ts
   getCargos(): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/api/empleados/cargos`); 
   }
