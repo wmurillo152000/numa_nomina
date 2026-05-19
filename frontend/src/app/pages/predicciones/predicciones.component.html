@@ -3,132 +3,486 @@
 
 <main class="main-content">
   <header class="header">
-    <h1>📈 Predicciones de Nómina</h1>
+    <div class="header-title-block">
+      <div class="header-icon-wrap">
+        <i class="material-icons header-icon">insights</i>
+      </div>
+      <div>
+        <!-- FIX: color blanco en h1 -->
+        <h1 class="titulo-blanco">Predicciones de Nómina</h1>
+      </div>
+    </div>
     <button class="btn-logout" (click)="cerrarSesion()">
       <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
     </button>
   </header>
 
   <div class="content">
-    <div class="info-card">
-      <h3>🔮 Predicción de Quincenas 2026</h3>
-      <p>Base: <strong>{{ ultimaQuincenaReal }}</strong> - Costo: {{ formatearCOP(costoBaseQuincena * 1_000_000) }}</p>
-      <p>📈 Crecimiento aplicado: <strong>{{ tasaCrecimiento }}%</strong> por quincena</p>
+
+    <!-- KPI Cards -->
+    <div class="hero-cards">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-icon-wrap">
+          <span class="kpi-icon-ring ring-blue"></span>
+          <i class="material-icons kpi-icon anim-float">history</i>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ ultimoSemestreReal }}</span>
+          <p class="kpi-label-main">Último semestre cerrado</p>
+          <span class="kpi-badge badge-blue">Base real</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-green">
+        <div class="kpi-icon-wrap">
+          <span class="kpi-icon-ring ring-green"></span>
+          <i class="material-icons kpi-icon anim-pulse">account_tree</i>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ formatearMillones(costoBaseSemestre) }}</span>
+          <p class="kpi-label-main">Costo base semestre</p>
+          <span class="kpi-badge badge-green">Millones COP</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-orange">
+        <div class="kpi-icon-wrap">
+          <span class="kpi-icon-ring ring-orange"></span>
+          <i class="material-icons kpi-icon anim-bounce">trending_up</i>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ crecimientoPonderado | number:'1.1-1' }}%</span>
+          <p class="kpi-label-main">Crecimiento ponderado</p>
+          <span class="kpi-badge badge-orange">Área por área</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-icon-wrap">
+          <span class="kpi-icon-ring ring-purple"></span>
+          <i class="material-icons kpi-icon anim-spin-slow">group</i>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ empleadosEstimados }}</span>
+          <p class="kpi-label-main">Empleados estimados</p>
+          <span class="kpi-badge badge-purple">Con crecimiento aplicado</span>
+        </div>
+      </div>
     </div>
 
-    <!-- Formulario de predicción -->
-    <div class="form-card">
-      <h3>📊 Configurar Predicción</h3>
-      <div class="form-grid">
-        <div class="form-group">
-          <label>📅 Mes a predecir</label>
-          <select [(ngModel)]="mesSeleccionado" class="form-control">
-            <option *ngFor="let mes of mesesRestantes" [value]="mes">{{ mes }}</option>
-          </select>
+    <!-- Panel principal -->
+    <section class="panel-grid">
+      <div class="form-card prediction-card">
+        <div class="card-header">
+          <div>
+            <h3>Configurar proyección</h3>
+          </div>
+          <span class="chip">Base: {{ ultimoSemestreReal }}</span>
         </div>
 
-        <div class="form-group">
-          <label>📆 Quincena</label>
-          <select [(ngModel)]="quincenaSeleccionada" class="form-control">
-            <option value="1ra">1ra Quincena</option>
-            <option value="2da">2da Quincena</option>
-          </select>
+        <div class="form-grid">
+          <div class="form-group">
+            <label><i class="material-icons form-label-icon">calendar_today</i> Año</label>
+            <!-- FIX: ngModelChange dispara actualizarGraficas() al cambiar -->
+            <select [(ngModel)]="selectedYear" name="selectedYear" class="form-control"
+                    (ngModelChange)="onSelectorChange()">
+              <option *ngFor="let year of years" [value]="year">{{ year }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label><i class="material-icons form-label-icon">date_range</i> Semestre</label>
+            <select [(ngModel)]="selectedSemester" name="selectedSemester" class="form-control"
+                    (ngModelChange)="onSelectorChange()">
+              <option [value]="1">1er Semestre (Ene–Jun)</option>
+              <option [value]="2">2do Semestre (Jul–Dic)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label><i class="material-icons form-label-icon">show_chart</i> Crecimiento ponderado</label>
+            <div class="growth-summary">
+              <i class="material-icons growth-icon anim-pulse">trending_up</i>
+              {{ crecimientoPonderado | number:'1.1-1' }}%
+            </div>
+          </div>
         </div>
 
-        <div class="form-group">
-          <label>📈 Crecimiento por quincena (%)</label>
-          <input type="range" [(ngModel)]="tasaCrecimiento" min="0" max="5" step="0.1" class="slider">
-          <div class="rango-valor">{{ tasaCrecimiento }}%</div>
+        <div class="cargos-panel">
+          <div class="card">
+            <div class="section-title">
+              <i class="material-icons section-icon anim-float">bar_chart</i>
+              Crecimiento por cargo —
+              <span class="auto-badge">calculado automáticamente</span>
+            </div>
+            <div class="cargo-grid">
+              <div class="cargo-row" *ngFor="let cargo of cargosCrecimiento; let i = index"
+                   [style.animation-delay]="i * 0.08 + 's'">
+                <div class="cargo-info">
+                  <div class="cargo-name">{{ cargo.cargo }}</div>
+                  <div class="cargo-basis">Promedio últimos períodos</div>
+                </div>
+                <div class="cargo-rate-wrap">
+                  <div class="cargo-bar">
+                    <div class="cargo-bar-fill" [style.width]="cargo.growth * 10 + '%'"></div>
+                  </div>
+                  <span class="cargo-rate">{{ cargo.growth | number:'1.1-1' }}%</span>
+                </div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <i class="material-icons ponderado-icon anim-pulse">functions</i>
+              <span class="ponderado">Ponderado: {{ crecimientoPonderado | number:'1.1-1' }}%</span>
+            </div>
+          </div>
         </div>
 
-        <div class="form-group">
-          <button class="btn-prediccion" (click)="predecir()" [disabled]="loading">
-            <i class="fas fa-chart-line"></i> PREDECIR
+        <div class="form-actions">
+          <button class="btn-primary" (click)="predecir()" [disabled]="loading">
+            <i class="material-icons btn-icon anim-bounce">insights</i>
+            Predecir semestre
+          </button>
+          <button class="btn-secondary" (click)="predecirTodo()" [disabled]="loading">
+            <i class="material-icons btn-icon anim-float">calendar_month</i>
+            Predecir todo el año
           </button>
         </div>
 
+        <div *ngIf="backendPrediccionMetodo" class="backend-note">
+          <i class="material-icons">smart_toy</i>
+          <p>Predicción cargada desde backend: {{ backendPrediccionMetodo }}</p>
+        </div>
+      </div>
+
+      <!-- Summary panel -->
+      <div class="summary-panel">
+        <div class="summary-card summary-blue">
+          <div class="summary-icon-wrap">
+            <i class="material-icons anim-float">payments</i>
+          </div>
+          <div>
+            <p class="summary-title">Costo proyectado</p>
+            <strong>{{ formatearMillones(proyeccionSemestralActual) }}</strong>
+            <span>Semestre {{ getSemestreLabel(selectedYear, selectedSemester) }}</span>
+          </div>
+        </div>
+
+        <!-- FIX: Diferencia vs semestre anterior (siempre muestra el cálculo correcto) -->
+        <div class="summary-card summary-orange">
+          <div class="summary-icon-wrap">
+            <i class="material-icons anim-bounce">compare_arrows</i>
+          </div>
+          <div>
+            <p class="summary-title">Diferencia vs semestre anterior</p>
+            <strong [class.valor-positivo]="diferenciaSemestral.valor > 0"
+                    [class.valor-negativo]="diferenciaSemestral.valor < 0">
+              {{ diferenciaSemestral.valor >= 0 ? '+' : '' }}{{ formatearMillones(diferenciaSemestral.valor) }}
+            </strong>
+            <span [class.valor-positivo]="diferenciaSemestral.porcentaje > 0"
+                  [class.valor-negativo]="diferenciaSemestral.porcentaje < 0">
+              {{ diferenciaSemestral.porcentaje >= 0 ? '+' : '' }}{{ diferenciaSemestral.porcentaje | number:'1.1-1' }}%
+            </span>
+          </div>
+        </div>
+
+        <div class="summary-card summary-green">
+          <div class="summary-icon-wrap">
+            <i class="material-icons anim-pulse">account_balance</i>
+          </div>
+          <div>
+            <p class="summary-title">Costo anual proyectado</p>
+            <strong>{{ formatearMillones(proyeccionAnualTotal) }}</strong>
+            <span>12 meses desglosados</span>
+          </div>
+        </div>
+
+        <div class="summary-card summary-purple">
+          <div class="summary-icon-wrap">
+            <i class="material-icons anim-spin-slow">people</i>
+          </div>
+          <div>
+            <p class="summary-title">Empleados estimados</p>
+            <strong>{{ empleadosEstimados }}</strong>
+            <span>Con crecimiento aplicado</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Consejos IA -->
+    <section *ngIf="consejos.length" class="consejos-section">
+      <div class="consejos-header">
+        <div class="consejos-header-left">
+          <i class="material-icons consejos-main-icon anim-pulse">lightbulb</i>
+          <div>
+            <h3>Consejos y Recomendaciones</h3>
+          </div>
+        </div>
+      </div>
+      <div class="consejos-grid">
+        <div *ngFor="let consejo of consejos; let i = index"
+             class="consejo-card"
+             [ngClass]="consejo.tipo"
+             [style.animation-delay]="i * 0.1 + 's'">
+          <div class="consejo-icon">
+            <i class="material-icons anim-float" [ngClass]="{
+              'consejo-info':    consejo.tipo === 'info',
+              'consejo-warning': consejo.tipo === 'warning',
+              'consejo-success': consejo.tipo === 'success',
+              'consejo-danger':  consejo.tipo === 'danger'
+            }">
+              {{ consejo.tipo === 'info'    ? 'info'         :
+                 consejo.tipo === 'warning' ? 'warning'      :
+                 consejo.tipo === 'success' ? 'check_circle' : 'error' }}
+            </i>
+          </div>
+          <div class="consejo-content">
+            <h4>{{ consejo.titulo }}</h4>
+            <p>{{ consejo.mensaje }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════
+         COMPARADOR MULTI-SEMESTRE
+    ══════════════════════════════════════════════════ -->
+    <section class="comparador-section">
+      <div class="comparador-header">
+        <div class="comparador-header-left">
+          <i class="material-icons comparador-main-icon anim-float">compare</i>
+          <div>
+            <h3>Comparador de Semestres</h3>
+          </div>
+        </div>
+        <button class="btn-clear" (click)="limpiarComparador()" *ngIf="semestresComparados.length">
+          <i class="material-icons">clear_all</i> Limpiar
+        </button>
+      </div>
+
+      <div class="comparador-controls">
         <div class="form-group">
-          <button class="btn-todo" (click)="predecirTodo()" [disabled]="loading">
-            <i class="fas fa-calendar-alt"></i> Predecir Todo 2026
+          <label><i class="material-icons form-label-icon">calendar_today</i> Año</label>
+          <select [(ngModel)]="comparadorAnio" name="comparadorAnio" class="form-control">
+            <option *ngFor="let year of years" [value]="year">{{ year }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label><i class="material-icons form-label-icon">date_range</i> Semestre</label>
+          <select [(ngModel)]="comparadorSemestre" name="comparadorSemestre" class="form-control">
+            <option [value]="1">1er Semestre</option>
+            <option [value]="2">2do Semestre</option>
+          </select>
+        </div>
+        <button class="btn-agregar" (click)="agregarSemestreComparado()">
+          <i class="material-icons">add_circle</i> Agregar
+        </button>
+      </div>
+
+      <!-- Chips de semestres comparados -->
+      <div class="comparador-chips" *ngIf="semestresComparados.length">
+        <div class="semestre-chip" *ngFor="let s of semestresComparados"
+             [style.border-color]="s.color" [style.background]="s.color + '18'">
+          <span class="chip-dot" [style.background]="s.color"></span>
+          <span class="chip-label">{{ s.label }}</span>
+          <span class="chip-valor">{{ formatearMillones(s.costoMillones) }}</span>
+          <span class="chip-tag" *ngIf="s.esProyeccion">Proyección</span>
+          <button class="chip-remove" (click)="eliminarSemestreComparado(s.label)">
+            <i class="material-icons">close</i>
           </button>
         </div>
       </div>
-    </div>
 
-    <!-- Resultado individual -->
-    <div *ngIf="prediccionActual && !loading" class="resultado-card">
-      <h3>🎯 Resultado de la Predicción</h3>
-      <div class="resultado-detalle">
-        <div class="resultado-item">
-          <span class="label">{{ prediccionActual.quincena }} Quincena</span>
-          <span class="valor">{{ prediccionActual.mes }} {{ prediccionActual.anio }}</span>
-        </div>
-        <div class="resultado-item">
-          <span class="label">Costo Estimado</span>
-          <span class="valor cop">{{ formatearCOP(prediccionActual.costoCOP) }}</span>
-        </div>
-        <div class="resultado-item">
-          <span class="label">Crecimiento</span>
-          <span class="valor positivo">+{{ prediccionActual.crecimiento }}%</span>
+      <!-- Gráfica de barras comparativa -->
+      <div class="comparador-chart" *ngIf="semestresComparados.length">
+        <div class="comp-bar-wrap" *ngFor="let s of semestresComparados">
+          <div class="comp-bar-col">
+            <span class="comp-bar-valor">{{ formatearMillones(s.costoMillones) }}</span>
+            <div class="comp-bar-track">
+              <div class="comp-bar-fill"
+                   [style.height.%]="getComparadorBarHeight(s.costoMillones)"
+                   [style.background]="s.color">
+              </div>
+            </div>
+            <span class="comp-bar-label" [style.color]="s.color">{{ s.label }}</span>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Tabla completa -->
-    <div *ngIf="predicciones.length > 0 && !loading" class="resultados-card">
-      <div class="resultados-header">
-        <h3>📋 Predicción Completa 2026</h3>
-        <div class="total-general">
-          Total: {{ formatearCOP(getTotalGeneral()) }}
+    <!-- Gráficas -->
+    <section class="charts-grid">
+      <!-- Gráfica de línea: Proyección vs Real (REACTIVA) -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-header-left">
+            <i class="material-icons chart-header-icon anim-float">show_chart</i>
+            <h3>Proyección vs Real</h3>
+          </div>
+          <!-- Muestra etiqueta del semestre proyectado activo -->
+          <span class="chip chip-small">Proyectando: {{ getSemestreLabel(selectedYear, selectedSemester) }}</span>
+        </div>
+        <div class="chart-svg-wrapper">
+          <svg viewBox="0 0 700 320" preserveAspectRatio="none" class="line-chart-svg">
+            <!-- Grid -->
+            <g class="grid-lines">
+              <line x1="0" y1="40"  x2="700" y2="40"></line>
+              <line x1="0" y1="120" x2="700" y2="120"></line>
+              <line x1="0" y1="200" x2="700" y2="200"></line>
+              <line x1="0" y1="280" x2="700" y2="280"></line>
+            </g>
+
+            <!-- Línea real -->
+            <polyline [attr.points]="linePathReal" class="line-real" />
+
+            <!-- Línea proyectada (reactiva al selector) -->
+            <polyline *ngIf="linePathProjected" [attr.points]="linePathProjected" class="line-projected" />
+
+            <!-- Puntos reales -->
+            <ng-container *ngFor="let point of chartPointsReal">
+              <circle [attr.cx]="point.x" [attr.cy]="point.y" r="5" class="dot-real">
+                <title>{{ point.label }}: {{ formatearMillones(point.value) }}</title>
+              </circle>
+            </ng-container>
+
+            <!-- Punto proyectado -->
+            <ng-container *ngIf="chartPointsProjected.length > 1">
+              <circle [attr.cx]="chartPointsProjected[1].x"
+                      [attr.cy]="chartPointsProjected[1].y"
+                      r="7" class="dot-projected">
+                <title>{{ chartPointsProjected[1].label }}: {{ formatearMillones(chartPointsProjected[1].value) }}</title>
+              </circle>
+            </ng-container>
+
+            <!-- Etiquetas eje X: histórico + proyección -->
+            <ng-container *ngFor="let point of chartPointsReal; let i = index">
+              <text [attr.x]="point.x" y="315" class="axis-label">{{ point.label }}</text>
+            </ng-container>
+            <ng-container *ngIf="chartPointsProjected.length > 1">
+              <text [attr.x]="chartPointsProjected[1].x" y="315" class="axis-label projected-label">
+                {{ chartPointsProjected[1].label }}
+              </text>
+            </ng-container>
+          </svg>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-dot real"></span> Real</span>
+          <span><span class="legend-dot projected"></span> Proyección ({{ getSemestreLabel(selectedYear, selectedSemester) }})</span>
         </div>
       </div>
 
+      <!-- Gráfica de barras semestral por año -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-header-left">
+            <i class="material-icons chart-header-icon anim-bounce">bar_chart</i>
+            <h3>Comparativo semestral por año</h3>
+          </div>
+        </div>
+        <div class="bar-chart">
+          <div class="bar-group" *ngFor="let group of yearGroups">
+            <div class="bar-group-label">{{ group.year }}</div>
+            <div class="bars">
+              <div class="bar-item">
+                <div class="bar-fill first" [style.height.%]="group.sem1Height" [title]="group.sem1Label"></div>
+                <span>1S</span>
+              </div>
+              <div class="bar-item">
+                <div class="bar-fill second" [style.height.%]="group.sem2Height" [title]="group.sem2Label"></div>
+                <span>2S</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Historial -->
+    <section class="history-card">
+      <div class="history-header">
+        <div class="history-header-left">
+          <i class="material-icons history-icon anim-float">history</i>
+          <div>
+            <h3>Historial de predicciones guardadas</h3>
+            <span>Últimas 5 proyecciones</span>
+          </div>
+        </div>
+      </div>
+      <div class="history-table-wrapper">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th><i class="material-icons th-icon">schedule</i> Fecha</th>
+              <th><i class="material-icons th-icon">tune</i> Parámetros</th>
+              <th><i class="material-icons th-icon">summarize</i> Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of historial">
+              <td>{{ item.fecha }}</td>
+              <td>{{ item.parametros }}</td>
+              <td>{{ item.resultado }}</td>
+            </tr>
+            <tr *ngIf="!historial.length">
+              <td colspan="3" class="empty-row">
+                <i class="material-icons anim-float empty-icon">inbox</i>
+                Aún no hay predicciones guardadas.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Exportar -->
+    <section *ngIf="prediccionesAnuales.length" class="export-card">
+      <div class="export-header">
+        <div class="export-header-left">
+          <i class="material-icons export-icon anim-pulse">file_download</i>
+          <div>
+            <h3>Detalles de proyección anual</h3>
+            <p>Mes a mes para el año seleccionado.</p>
+          </div>
+        </div>
+        <div class="export-actions">
+          <button class="btn-export btn-excel" (click)="descargarExcel()">
+            <i class="material-icons anim-bounce">table_chart</i>
+            Exportar Excel
+          </button>
+          <button class="btn-export btn-pdf" (click)="descargarPDF()">
+            <i class="material-icons anim-bounce">picture_as_pdf</i>
+            Exportar PDF
+          </button>
+        </div>
+      </div>
       <div class="table-container">
         <table>
           <thead>
             <tr>
               <th>Mes</th>
-              <th>1ra Quincena</th>
-              <th>2da Quincena</th>
-              <th>Total Mes</th>
+              <th>Semestre</th>
+              <th>Costo estimado</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let mes of mesesRestantes">
-              <td class="mes-nombre">{{ mes }}</td>
-              <td class="moneda">
-                {{ formatearCOP(getQuincenaPorMes(mes, '1ra')?.costoCOP || 0) }}
-                <span class="crecimiento" *ngIf="getQuincenaPorMes(mes, '1ra')?.crecimiento">
-                  (+{{ getQuincenaPorMes(mes, '1ra')?.crecimiento }}%)
-                </span>
-              </td>
-              <td class="moneda">
-                {{ formatearCOP(getQuincenaPorMes(mes, '2da')?.costoCOP || 0) }}
-                <span class="crecimiento" *ngIf="getQuincenaPorMes(mes, '2da')?.crecimiento">
-                  (+{{ getQuincenaPorMes(mes, '2da')?.crecimiento }}%)
-                </span>
-              </td>
-              <td class="moneda total-mes">
-                {{ formatearCOP(getTotalMensual(mes)) }}
-              </td>
+            <tr *ngFor="let row of prediccionesAnuales">
+              <td>{{ row.mes }}</td>
+              <td><span class="sem-badge">{{ row.semestre }}</span></td>
+              <td class="cost-cell">{{ formatearMillones(row.costoMillones) }}</td>
             </tr>
           </tbody>
-          <tfoot>
-            <tr class="total-general-row">
-              <td colspan="3"><strong>TOTAL GENERAL</strong></td>
-              <td class="moneda"><strong>{{ formatearCOP(getTotalGeneral()) }}</strong></td>
-            </tr>
-          </tfoot>
         </table>
       </div>
-    </div>
+    </section>
 
     <div *ngIf="loading" class="loading">
-      <i class="fas fa-spinner fa-spin"></i> Calculando predicciones...
+      <i class="material-icons loading-icon anim-spin-slow">sync</i>
+      Calculando predicciones...
     </div>
 
     <div *ngIf="error" class="error-message">
-      <i class="fas fa-exclamation-triangle"></i> {{ error }}
+      <i class="material-icons anim-pulse">warning</i> {{ error }}
     </div>
+
   </div>
 </main>
