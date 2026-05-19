@@ -3,12 +3,11 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Empleado } from '../models/empleado.model';
 import { Observable } from 'rxjs';
-import { environment } from '../../environments/environment'; // ✅ Importamos la configuración global
+import { environment } from '../../environments/environment'; 
 
 @Injectable({ providedIn: 'root' })
-class EmpleadosService {
+export class EmpleadosService {
   
-  // ✅ Usamos la URL del environment. Ya no más "localhost" escrito a mano aquí.
   private baseUrl = environment.apiUrl;
 
   constructor(private http: HttpClient) { }
@@ -83,10 +82,6 @@ class EmpleadosService {
     };
     return mapa[tipo] || tipo;
   }
-
-  // ==========================================
-  // ✅ NUEVOS MÉTODOS AGREGADOS PARA EL BUILD
-  // ==========================================
 
   getPeriodoActualConCosto(): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/api/periodos/actual-con-costo`);
