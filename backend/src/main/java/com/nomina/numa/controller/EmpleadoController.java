@@ -29,6 +29,14 @@ public class EmpleadoController {
         return ResponseEntity.ok(empleadosPage);
     }
 
+    // ✅ NUEVO: Endpoint para guardar un nuevo empleado desde el formulario de registro
+    @PostMapping
+    public ResponseEntity<Empleado> crearEmpleado(@RequestBody Empleado empleado) {
+        // Tu EmpleadoService ya cuenta con el método .save() listo para usar
+        Empleado nuevoEmpleado = empleadoService.save(empleado);
+        return ResponseEntity.ok(nuevoEmpleado);
+    }
+
     // ✅ NUEVO: Endpoint para traer el total exacto de toda la base de datos
     @GetMapping("/estadisticas")
     public ResponseEntity<Map<String, Long>> getEstadisticas() {
