@@ -37,7 +37,7 @@ public class EmpleadoService {
         return repository.existsById(id);
     }
 
-    // ✅ NUEVO MÉTODO: Contar empleados por estado
+    //  NUEVO MÉTODO: Contar empleados por estado
     public long countByEstado(String estado) {
         return repository.countByEstado(estado);
     }
