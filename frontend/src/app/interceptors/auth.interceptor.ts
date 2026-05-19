@@ -5,20 +5,19 @@ import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
 import { catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
-import { environment } from '../../environments/environment'; // ✅ Agregamos environment
+import { environment } from '../../environments/environment'; 
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
     const authService = inject(AuthService);
     const router = inject(Router);
     const token = authService.getToken();
-    const baseUrl = environment.apiUrl; // ✅ Obtenemos la URL de Railway
+    const baseUrl = environment.apiUrl; 
 
+    // ✅ CORRECCIÓN: Solo el login y el registro deben viajar sin token.
+    // Hemos borrado las rutas de periodos para obligar a Angular a enviar la seguridad.
     const publicUrls = [
-        '/api/periodo-nomina/todos',
-        '/api/periodo-nomina/test',
-        '/api/periodo-nomina/actual',
-        '/api/periodo-nomina/actual-con-costo',
-        '/api/prediccion/'
+        '/api/auth/login',
+        '/api/auth/register'
     ];
 
     const isPublicUrl = publicUrls.some(url => req.url.includes(url));
