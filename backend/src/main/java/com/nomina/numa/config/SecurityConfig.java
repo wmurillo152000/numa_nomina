@@ -53,6 +53,9 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(Arrays.asList(
+            // ✅ Agregada la URL real de tu Frontend actual de producción
+            "https://giving-joy-production.up.railway.app", 
+            // Mantenemos los otros orígenes por historial y desarrollo local
             "https://giving-simplicity-production-62a6.up.railway.app", 
             "http://localhost:4200"
         )); 
@@ -71,7 +74,7 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
-    // ✅ Bean 2: El encriptador de contraseñas (Lo que pedía el último error)
+    // ✅ Bean 2: El encriptador de contraseñas
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
