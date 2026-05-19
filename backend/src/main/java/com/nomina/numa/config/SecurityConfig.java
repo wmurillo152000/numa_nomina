@@ -37,7 +37,15 @@ public class SecurityConfig {
                 // Rutas públicas
                 .requestMatchers("/login", "/register", "/test", "/ping", "/health").permitAll()
                 .requestMatchers("/api/auth/**", "/api/register/**").permitAll()
-                .requestMatchers("/api/periodo-nomina/**", "/api/prediccion/**").permitAll()
+                
+                // ✅ SOLUCIÓN: Agregamos /api/periodos/** y /api/empleados/** a la lista de permitidos
+                .requestMatchers(
+                    "/api/periodo-nomina/**", 
+                    "/api/prediccion/**",
+                    "/api/periodos/**",   
+                    "/api/empleados/**"   
+                ).permitAll()
+                
                 // Cualquier otra petición requiere autenticación
                 .anyRequest().authenticated()
             )
