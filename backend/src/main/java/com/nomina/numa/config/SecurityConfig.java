@@ -52,13 +52,13 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList(
-            // ✅ Agregada la URL real de tu Frontend actual de producción
-            "https://giving-joy-production.up.railway.app", 
-            // Mantenemos los otros orígenes por historial y desarrollo local
-            "https://giving-simplicity-production-62a6.up.railway.app", 
+        
+        // ✅ Esto permite de manera segura cualquier url que termine en .up.railway.app
+        configuration.setAllowedOriginPatterns(Arrays.asList(
+            "https://*.up.railway.app",
             "http://localhost:4200"
         )); 
+        
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);
