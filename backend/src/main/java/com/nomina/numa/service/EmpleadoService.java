@@ -3,6 +3,9 @@ package com.nomina.numa.service;
 import com.nomina.numa.model.postgres.Empleado;
 import com.nomina.numa.repository.jpa.EmpleadoRepository;
 import lombok.RequiredArgsConstructor;
+// ✅ Nuevas importaciones necesarias para la paginación de Spring Data
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,12 +16,19 @@ public class EmpleadoService {
 
     private final EmpleadoRepository repository;
 
-    public List<Empleado> findAll() {
-        return repository.findAll();
+    // ✅ Modificado: Ahora recibe un Pageable y devuelve un objeto Page (Bloque optimizado)
+    public Page<Empleado> findAll(Pageable pageable) {
+        return repository.findAll(pageable);
     }
 
-    public List<Empleado> findActivos() {
-        return repository.findByEstado("ACTIVO");
+    // ✅ Modificado: Ahora busca los empleados activos de forma paginada
+    public Page<Empleado> findActivos(Pageable pageable) {
+        return repository.findByEstado("ACTIVO", pageable);
+    }
+
+    // Método original para cuando necesitas listar absolutamente todos sin paginar (ej. reportes)
+    public List<Empleado> findAllNonPageable() {
+        return repository.findAll();
     }
 
     public Empleado findById(Long id) {
@@ -37,7 +47,7 @@ public class EmpleadoService {
         return repository.existsById(id);
     }
 
-    //  NUEVO MÉTODO: Contar empleados por estado
+    // NUEVO MÉTODO: Contar empleados por estado
     public long countByEstado(String estado) {
         return repository.countByEstado(estado);
     }

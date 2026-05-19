@@ -6,6 +6,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment'; 
 
 @Injectable({ providedIn: 'root' })
+public class EmpleadosService {
 export class EmpleadosService {
   
   private baseUrl = environment.apiUrl;
@@ -26,8 +27,10 @@ export class EmpleadosService {
     });
   }
 
-  getEmpleados(): Observable<Empleado[]> {
-    return this.http.get<Empleado[]>(`${this.baseUrl}/api/empleados`);
+  // ✅ ACTUALIZADO: Ahora acepta parámetros para paginar desde el servidor.
+  // Si se llama sin parámetros, por defecto traerá la página 0 con 10 registros.
+  getEmpleados(page: number = 0, size: number = 10): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/api/empleados?page=${page}&size=${size}`);
   }
 
   guardarNovedad(novedad: any): Observable<any> {
