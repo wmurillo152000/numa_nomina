@@ -162,8 +162,7 @@ public class PeriodoNominaController {
         }
     }
 
-    // ✅ CORREGIDO: Se eliminó @PreAuthorize
-    @PatchMapping("/cerrar-actual")
+   @PatchMapping("/cerrar-actual")
     @CacheEvict(value = "periodos", allEntries = true)
     public ResponseEntity<?> cerrarPeriodoActual(Authentication auth) {
         System.out.println("=== CERRAR PERÍODO ACTUAL ===");
@@ -173,11 +172,18 @@ public class PeriodoNominaController {
                 PeriodoNomina p = actual.get();
                 p.setEstado("CERRADO");
                 repo.save(p);
+                System.out.println("✅ Período cerrado: " + p.getId());
                 return ResponseEntity.ok(Map.of(
                         "mensaje", "Período cerrado exitosamente",
                         "periodo", p));
             }
-            return ResponseEntity.notFound().build();
+            
+            // ✅ CORRECCIÓN: En lugar de un error 404, devolvemos un 200 OK amigable.
+            System.out.println("⚠️ No hay período ABIERTO para cerrar en la BD. Permitiendo continuar...");
+            return ResponseEntity.ok(Map.of(
+                    "mensaje", "No había periodo activo para cerrar, puedes continuar con la creación."
+            ));
+
         } catch (Exception e) {
             return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
         }
