@@ -9,6 +9,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/empleados")
 @RequiredArgsConstructor
@@ -25,5 +28,20 @@ public class EmpleadoController {
         Page<Empleado> empleadosPage = empleadoService.findAll(pageable);
         
         return ResponseEntity.ok(empleadosPage);
+    }
+
+    // ✅ NUEVO: Endpoint para devolver los totales globales reales al Dashboard
+    @GetMapping("/estadisticas")
+    public ResponseEntity<Map<String, Long>> getEstadisticas() {
+        Map<String, Long> stats = new HashMap<>();
+        
+        // Sumamos ambas formas (mayúsculas y minúsculas) por si hay variaciones en BD
+        long activos = empleadoService.countByEstado("Activo") + empleadoService.countByEstado("ACTIVO");
+        long inactivos = empleadoService.countByEstado("Inactivo") + empleadoService.countByEstado("INACTIVO");
+        
+        stats.put("activos", activos);
+        stats.put("inactivos", inactivos);
+        
+        return ResponseEntity.ok(stats);
     }
 }
